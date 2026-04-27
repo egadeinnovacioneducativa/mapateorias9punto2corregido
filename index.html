@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Mental: Lengua Escrita y TIC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap');
+        
+        body {
+            background-color: #f8fbff;
+            overflow: hidden;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Capas de visualización con Z-Index controlado */
+        #links-layer { opacity: 0.5; }
+        
+        .node-circle {
+            transition: fill 0.3s, stroke 0.3s, transform 0.2s;
+            cursor: pointer;
+            stroke-width: 2;
+        }
+        .node-circle:hover {
+            filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.4));
+            stroke-width: 3;
+            transform: scale(1.03);
+        }
+
+        .link {
+            fill: none;
+            stroke: #93c5fd;
+            stroke-width: 2.5;
+            transition: d 0.4s ease;
+        }
+
+        .node-text {
+            pointer-events: none;
+            user-select: none;
+            font-size: 11px;
+            fill: #1e3a8a;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .version-text {
+            font-size: 9px;
+            font-weight: 400;
+            fill: #60a5fa;
+            text-transform: none;
+        }
+
+        /* Cuadros de contenido con scroll */
+        .content-box {
+            background: white;
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 10px 20px -5px rgba(30, 58, 138, 0.12);
+            border: 2px solid #dbeafe;
+            max-width: 320px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #1e40af;
+            animation: slideUp 0.3s ease-out;
+            pointer-events: auto;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-action {
+            background: #ffffff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+            padding: 10px 20px;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .btn-action:hover {
+            background: #f0f7ff;
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+        }
+
+        #modal-credits {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .scroll-area {
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .scroll-area::-webkit-scrollbar { width: 3px; }
+        .scroll-area::-webkit-scrollbar-thumb { background: #bfdbfe; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="absolute top-0 left-0 right-0 p-6 text-center pointer-events-none z-10">
+        <h1 class="text-lg md:text-2xl font-bold text-blue-950 max-w-5xl mx-auto leading-tight drop-shadow-sm">
+            Lengua Escrita y Tecnologías de la Información y la Comunicación (TIC): Una Perspectiva Sociocultural
+        </h1>
+    </div>
+
+    <!-- Controles -->
+    <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-wrap justify-center gap-4 z-50 w-full px-4">
+        <button class="btn-action" onclick="expandAll()">Desplegar completo</button>
+        <button class="btn-action" onclick="collapseAll()">Contraer</button>
+        <button class="btn-action" onclick="toggleCredits(true)">Créditos</button>
+    </div>
+
+    <!-- Info Personal -->
+    <div class="absolute bottom-10 left-10 z-40 bg-white/90 backdrop-blur-md px-5 py-3 rounded-2xl border border-blue-100 shadow-sm hidden lg:block">
+        <p class="text-blue-900 font-bold text-xs">Omar Velasco - A01797795 - Versión 2.0</p>
+        <p class="text-blue-700 text-[10px]">Teorías de aprendizaje en el contexto educativo</p>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal-credits" onclick="toggleCredits(false)">
+        <div class="bg-white p-10 rounded-3xl max-w-lg shadow-2xl border border-blue-50 m-4" onclick="event.stopPropagation()">
+            <h2 class="text-2xl font-bold text-blue-950 mb-6">Referencia Bibliográfica</h2>
+            <p class="text-blue-900 leading-relaxed text-sm bg-blue-50 p-6 rounded-2xl border border-blue-100 italic">
+                Fernández Cárdenas, J. M. (2009). Capítulo 1. Lengua Escrita y Tecnologías de la Información y la Comunicación (TIC): Una Perspectiva Sociocultural. En Aprendiendo a escribir juntos: Multimodalidad, conocimiento y discurso (pp. 11–64). Comité Regional Norte de Cooperación con la UNESCO / Universidad Autónoma de Nuevo León. <br><br>
+                <a href="http://dx.doi.org/10.13140/2.1.3789.5203" target="_blank" class="text-blue-600 font-bold not-italic hover:underline">http://dx.doi.org/10.13140/2.1.3789.5203</a>
+            </p>
+            <button class="mt-8 w-full py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-100" onclick="toggleCredits(false)">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- Canvas -->
+    <div id="canvas-container" class="w-screen h-screen cursor-grab active:cursor-grabbing">
+        <svg id="mindmap-svg" width="100%" height="100%">
+            <g id="viewport">
+                <g id="links-layer"></g>
+                <g id="content-layer"></g>
+                <g id="nodes-layer"></g>
+            </g>
+        </svg>
+    </div>
+
+    <script>
+        const data = {
+            id: "root",
+            name: "LENGUA ESCRITA Y TIC",
+            version: "Versión 2.0 Corregido",
+            children: [
+                {
+                    id: "1.1",
+                    name: "1.1 Introducción",
+                    children: [
+                        { id: "1.1c", name: "Conceptos clave", content: "Redefinición de la lengua escrita por las TIC; creación de textos electrónicos multimodales de forma colaborativa." },
+                        { id: "1.1t", name: "Teoría", content: "Enfoque de investigación que considera la perspectiva de los participantes para entender cómo se transforman los procesos cognitivos y comunicativos en la acción." }
+                    ]
+                },
+                {
+                    id: "1.2",
+                    name: "1.2 Lengua escrita y multimodalidad",
+                    children: [
+                        { id: "1.2c", name: "Conceptos clave", content: "Multimodalidad (uso de elementos audiovisuales, dibujos, colores y sonidos además de palabras). Gramática visual; alfabetización electrónica (habilidades como usar teclado o hipermedia)." },
+                        { id: "1.2t", name: "Teoría", content: "Convergencia curricular: la lengua escrita se vuelve inseparable de otras áreas (ciencia, historia) al buscar y comunicar información en la red. Necesidad de colaboración 'efectiva' para construir textos." }
+                    ]
+                },
+                {
+                    id: "1.3",
+                    name: "1.3 Teoría sociocultural",
+                    children: [
+                        { id: "1.3c", name: "Conceptos clave", content: "Mediación cultural; herramientas culturales." },
+                        { id: "1.3t", name: "Teoría", content: "El desarrollo humano y el aprendizaje no son construcciones individuales, sino producto de la participación social ligada al uso de herramientas." },
+                        {
+                            id: "1.3.1",
+                            name: "1.3.1 Procesos Psicológicos",
+                            children: [
+                                { id: "1.3.1t", name: "Teoría", content: "Ley genética del desarrollo cultural: toda función aparece primero en el plano social (interpsicológico) y luego en el individual (intrapsicológico)." },
+                                { id: "1.3.1e", name: "Críticas/Extensiones", content: "La internalización como proceso de representación social. Conceptos de dominio (saber usar la herramienta) y apropiación (hacer algo ajeno como propio, a menudo con resistencia). Participación (Rogoff): el aprendizaje como cambio en el lugar de participación dentro de una comunidad." }
+                            ]
+                        },
+                        {
+                            id: "1.3.2",
+                            name: "1.3.2 Naturaleza mediada",
+                            children: [
+                                { 
+                                    id: "1.3.2branch_c", 
+                                    name: "Conceptos clave", 
+                                    children: [
+                                        { id: "1.3.2c1", name: "H. Técnica", content: "Herramienta técnica (modifica el ambiente material)" },
+                                        { id: "1.3.2c2", name: "H. Psicológica", content: "Herramienta psicológica/Signo (transforma el proceso mental del usuario)" }
+                                    ]
+                                },
+                                { id: "1.3.2t", name: "Teoría", content: "Acción mediada: los humanos actúan a través de estímulos transformados por sistemas de símbolos. Concepto de Artefacto (Cole): objetos materiales que incorporan una construcción histórica e ideal (conceptual). Dialogicidad (Bakhtin): el uso de lenguajes sociales y voces que animan el diálogo." }
+                            ]
+                        },
+                        {
+                            id: "1.3.3",
+                            name: "1.3.3 Perspectiva genética",
+                            children: [
+                                { 
+                                    id: "1.3.3dg", 
+                                    name: "Dominios genéticos", 
+                                    children: [
+                                        { id: "1.3.3f", name: "Filogenético", content: "Desarrollo de la especie (uso de herramientas, actividad social, habla)." },
+                                        { id: "1.3.3s", name: "Sociocultural", content: "Historia de las funciones que pasan de rudimentarias a avanzadas mediante la descontextualización." },
+                                        { id: "1.3.3o", name: "Ontogenético", content: "Fusión de fuerzas biológicas y culturales en el desarrollo individual." },
+                                        { id: "1.3.3m", name: "Microgenético", content: "Desarrollo en períodos muy cortos (ej. una sesión experimental)." }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            id: "1.3.3.5",
+                            name: "1.3.3.5 Unidades de análisis",
+                            children: [
+                                { id: "1.3.3.5p", name: "La Palabra", content: "Como instancia de significado en el discurso; funciones indicativas vs. simbólicas." },
+                                { id: "1.3.3.5ta", name: "Teoría de la Actividad (TA)", content: "La actividad como unidad molar mediada por reflexión mental. Niveles: actividad (motivos), acción (metas) y operación (condiciones). Sistema de actividad (Engeström): incluye reglas, comunidad y división del trabajo." }
+                            ]
+                        },
+                        {
+                            id: "1.3.3.6",
+                            name: "1.3.3.6 Aproximaciones situadas",
+                            children: [
+                                { id: "1.3.3.6c", name: "Conceptos clave", content: "Cognición distribuida (la mente está en la acción compartida entre agentes y artefactos). Comunidades de práctica." },
+                                { id: "1.3.3.6t", name: "Teoría", content: "El aprendizaje es un proceso activo y cambiando de participación social en contextos específicos. Debate sobre el contexto: como estructura objetiva históricamente constituida (TA) o como construcción interaccional (fenomenología)." }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: "1.4",
+                    name: "1.4 Modelos de lengua escrita",
+                    children: [
+                        {
+                            id: "1.4_contraste",
+                            name: "Contraste teórico",
+                            children: [
+                                { id: "1.4.1", name: "Modelo Autónomo", content: "La lengua escrita como habilidad técnica de codificación y decodificación. Se ve como una variable independiente que causa desarrollo lógico y civilizatorio por sí sola (Goody, Ong). Perspectiva cognitiva: procesos internos de planeación, transcripción y evaluación." },
+                                { id: "1.4.2", name: "Modelo Ideológico", content: "La lengua escrita como práctica social insertada en relaciones de poder e ideología. Es social (sujeta a normas culturales) y dialógica (construida en interacción). Concepto de Heteroglosia (Bakhtin): el significado depende de las condiciones de producción históricas y sociales." }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: "1.5",
+                    name: "1.5 Conclusión",
+                    content: "La lengua escrita en la era digital debe entenderse como una práctica social situada e ideológica que trasciende el simple dominio técnico para integrar la multimodalidad y la heteroglosia en la creación de significados dentro de contextos específicos. Bajo esta perspectiva sociocultural, el aprendizaje se redefine como un proceso de transformación expansiva de los sistemas de actividad, donde la mediación a través de artefactos culturales y la participación social permiten resolver contradicciones históricas, promoviendo una cognición distribuida que sitúa el conocimiento en la acción compartida y colectiva."
+                },
+                {
+                    id: "2.1",
+                    name: "2.1 Anexos",
+                    children: [
+                        {
+                            id: "2.1_tic_intermediate",
+                            name: "Las tecnologías de la información y la comunicación",
+                            children: [
+                                { id: "2.1v", name: "Ventajas", content: "<b>Transformación del aprendizaje:</b> Facilitan el acceso a la información, permiten el trabajo colaborativo, e incorporan recursos multimedia (imágenes, videos, audios).<br><br><b>Desarrollo:</b> Complementan las habilidades digitales, fortaleciéndolas y haciendo el aprendizaje más dinámico e interactivo." },
+                                { id: "2.1d", name: "Desventajas", content: "<b>Riesgos:</b> Pueden provocar distracciones, lectura superficial y dependencia tecnológica.<br><br><b>Limitaciones:</b> Falta de acceso a internet o dispositivos tecnológicos en lugares remotos, lo que limita las posibilidades de acceso a la educación digital." },
+                                { id: "2.1o", name: "Uso Responsable", content: "Las TIC no afectan negativamente por sí solas; su impacto depende en gran medida del uso responsable. Bien empleadas, son herramientas valiosas para mejorar la educación y el desarrollo del conocimiento dirigido por docentes." }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        };
+
+        const expandedNodes = new Set(['root']);
+        let scale = 0.7;
+        let translateX = window.innerWidth / 2;
+        let translateY = 150;
+
+        const svg = document.getElementById('mindmap-svg');
+        const viewport = document.getElementById('viewport');
+        const linksLayer = document.getElementById('links-layer');
+        const contentLayer = document.getElementById('content-layer');
+        const nodesLayer = document.getElementById('nodes-layer');
+
+        function calculateSubtreeWidth(node) {
+            const isExpanded = expandedNodes.has(node.id);
+            const children = isExpanded ? (node.children || []) : [];
+            const baseNodeWidth = 360; 
+
+            if (children.length === 0) {
+                node._w = baseNodeWidth;
+                return baseNodeWidth;
+            }
+
+            let totalWidth = 0;
+            children.forEach(child => {
+                totalWidth += calculateSubtreeWidth(child);
+            });
+
+            node._w = Math.max(baseNodeWidth, totalWidth);
+            return node._w;
+        }
+
+        function assignCoords(node, startX, y) {
+            node.x = startX + node._w / 2;
+            node.y = y;
+
+            const isExpanded = expandedNodes.has(node.id);
+            const children = isExpanded ? (node.children || []) : [];
+            
+            let currentX = startX;
+            children.forEach(child => {
+                assignCoords(child, currentX, y + 420); 
+                currentX += child._w;
+            });
+        }
+
+        function render() {
+            linksLayer.innerHTML = '';
+            contentLayer.innerHTML = '';
+            nodesLayer.innerHTML = '';
+            
+            calculateSubtreeWidth(data);
+            assignCoords(data, -data._w / 2, 0);
+            
+            drawRecursive(data);
+            updateTransform();
+        }
+
+        function drawRecursive(node) {
+            const isExpanded = expandedNodes.has(node.id);
+            const children = isExpanded ? (node.children || []) : [];
+
+            children.forEach(child => {
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                const d = `M ${node.x} ${node.y} C ${node.x} ${(node.y + child.y)/2} ${child.x} ${(node.y + child.y)/2} ${child.x} ${child.y}`;
+                path.setAttribute("d", d);
+                path.setAttribute("class", "link");
+                linksLayer.appendChild(path);
+                drawRecursive(child);
+            });
+
+            if (isExpanded && node.content) {
+                const foreign = document.createElementNS("http://www.w3.org/2000/svg", "foreignObject");
+                foreign.setAttribute("x", node.x - 160);
+                foreign.setAttribute("y", node.y + 60);
+                foreign.setAttribute("width", 320);
+                foreign.setAttribute("height", 400);
+                
+                const div = document.createElement("div");
+                div.className = "content-box";
+                div.innerHTML = `<div class="scroll-area">${node.content}</div>`;
+                foreign.appendChild(div);
+                contentLayer.appendChild(foreign);
+            }
+
+            const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            const isRoot = node.id === 'root';
+            
+            const shape = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+            shape.setAttribute("cx", node.x);
+            shape.setAttribute("cy", node.y);
+            shape.setAttribute("rx", isRoot ? 115 : 95);
+            shape.setAttribute("ry", isRoot ? 55 : 38);
+            shape.setAttribute("class", "node-circle");
+            shape.setAttribute("fill", isRoot ? "#1e3a8a" : "#eff6ff");
+            shape.setAttribute("stroke", isRoot ? "#1e3a8a" : "#3b82f6");
+            
+            shape.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (expandedNodes.has(node.id)) {
+                    if (node.id !== 'root') expandedNodes.delete(node.id);
+                } else {
+                    expandedNodes.add(node.id);
+                }
+                render();
+            };
+            g.appendChild(shape);
+
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute("x", node.x);
+            text.setAttribute("y", node.y);
+            text.setAttribute("text-anchor", "middle");
+            text.setAttribute("dominant-baseline", "middle");
+            text.setAttribute("class", "node-text");
+            text.setAttribute("fill", isRoot ? "white" : "#1e3a8a");
+            
+            if (isRoot) {
+                // Título principal
+                const tspanTitle = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+                tspanTitle.textContent = node.name;
+                tspanTitle.setAttribute("x", node.x);
+                tspanTitle.setAttribute("dy", "-0.2em");
+                text.appendChild(tspanTitle);
+
+                // Versión
+                const tspanVer = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+                tspanVer.textContent = node.version;
+                tspanVer.setAttribute("x", node.x);
+                tspanVer.setAttribute("dy", "1.6em");
+                tspanVer.setAttribute("class", "version-text");
+                text.appendChild(tspanVer);
+            } else {
+                const words = node.name.split(' ');
+                if (words.length > 2) {
+                    const mid = Math.ceil(words.length / 2);
+                    const t1 = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+                    t1.textContent = words.slice(0, mid).join(' ');
+                    t1.setAttribute("x", node.x);
+                    t1.setAttribute("dy", "-0.4em");
+                    const t2 = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+                    t2.textContent = words.slice(mid).join(' ');
+                    t2.setAttribute("x", node.x);
+                    t2.setAttribute("dy", "1.1em");
+                    text.appendChild(t1);
+                    text.appendChild(t2);
+                } else {
+                    text.textContent = node.name;
+                }
+            }
+            g.appendChild(text);
+            nodesLayer.appendChild(g);
+        }
+
+        function expandAll() {
+            const traverse = (n) => {
+                expandedNodes.add(n.id);
+                if (n.children) n.children.forEach(traverse);
+            };
+            traverse(data);
+            render();
+        }
+
+        function collapseAll() {
+            expandedNodes.clear();
+            expandedNodes.add('root');
+            render();
+        }
+
+        function toggleCredits(show) {
+            document.getElementById('modal-credits').style.display = show ? 'flex' : 'none';
+        }
+
+        let isDragging = false;
+        let startX, startY;
+
+        svg.onmousedown = (e) => {
+            if (e.target.closest('.node-circle') || e.target.closest('.btn-action')) return;
+            isDragging = true;
+            startX = e.clientX - translateX;
+            startY = e.clientY - translateY;
+        };
+
+        window.onmousemove = (e) => {
+            if (!isDragging) return;
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            updateTransform();
+        };
+
+        window.onmouseup = () => isDragging = false;
+
+        svg.onwheel = (e) => {
+            e.preventDefault();
+            const factor = e.deltaY > 0 ? 0.95 : 1.05;
+            scale = Math.min(Math.max(0.05, scale * factor), 5);
+            updateTransform();
+        };
+
+        function updateTransform() {
+            viewport.setAttribute("transform", `translate(${translateX}, ${translateY}) scale(${scale})`);
+        }
+
+        window.onresize = () => {
+            translateX = window.innerWidth / 2;
+            render();
+        };
+
+        render();
+    </script>
+</body>
+</html>
